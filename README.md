@@ -61,7 +61,7 @@ The skill is in `skills/tells/SKILL.md` if you want to copy it somewhere else.
 GitHub Action:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v5
   with:
     fetch-depth: 0          # only needed for git: true
 - uses: alidoganerr/tells@v0.2.0
