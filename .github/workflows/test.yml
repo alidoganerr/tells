@@ -15,3 +15,14 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m unittest -v
       - run: python tells.py --git .
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: printf 'A robust plan.\n' > sample.md
+      - id: tells
+        uses: ./
+        with:
+          paths: sample.md
+        continue-on-error: true
+      - run: test "${{ steps.tells.outcome }}" = failure
