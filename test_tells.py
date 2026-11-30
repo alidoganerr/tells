@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from contextlib import redirect_stdout, redirect_stderr
 
 import tells
@@ -154,6 +155,36 @@ class CliTests(unittest.TestCase):
             self.assertEqual(sorted(x["rule"] for x in json.loads(out)), ["em-dash", "stock-phrase"])
             code, out, _ = self.run_main("--ignore", "em-dash,stock-phrase", p)
             self.assertEqual((code, out), (0, ""))
+
+    def test_github_format(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "a.md")
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write("A robust plan.\n")
+            code, out, _ = self.run_main("--format", "github", p)
+        self.assertEqual(code, 1)
+        self.assertEqual(out.strip(), "::warning file=%s,line=1,col=3,title=tells stock-phrase::\"robust\""
+                         % p.replace(":", "%3A"))
+
+    def test_github_escaping_and_commits(self):
+        f = tells.Finding("docs/a,b.md", 2, 5, "em-dash", "50% off\nnext")
+        self.assertEqual(tells.github_line(f),
+                         "::warning file=docs/a%2Cb.md,line=2,col=5,title=tells em-dash::50%25 off%0Anext")
+        f = tells.Finding("./docs/../a.md", 1, 1, "em-dash", "x")
+        self.assertTrue(tells.github_line(f).startswith("::warning file=a.md,line=1"))
+        with mock.patch.dict(os.environ, {"GITHUB_WORKSPACE": "/work/repo"}):
+            f = tells.Finding("/work/repo/docs/b.md", 1, 1, "em-dash", "x")
+            self.assertTrue(tells.github_line(f).startswith("::warning file=docs/b.md,"))
+        f = tells.Finding("commit abc123", 3, 1, "assistant-mark", "credit line")
+        self.assertEqual(tells.github_line(f), "::warning title=tells assistant-mark::commit abc123: credit line")
+
+    def test_parse_error_can_be_ignored(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "broken.py")
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write("def f(:\n")
+            self.assertEqual(self.run_main(p)[0], 1)
+            self.assertEqual(self.run_main("--ignore", "parse-error", p), (0, "", ""))
 
     def test_unknown_rule(self):
         with self.assertRaises(SystemExit):

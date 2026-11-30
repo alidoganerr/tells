@@ -37,12 +37,13 @@ tells README.md
 tells src/ docs/
 tells --git .
 tells --json . > findings.json
+tells --format github docs/
 tells --rules
 ```
 
 It's a single file with no dependencies (Python 3.9+), so you can also skip the install and run `python3 tells.py` from a clone.
 
-Each finding is `path:line:col: rule: detail`. The exit code is 1 when anything turns up.
+Each finding is `path:line:col: rule: detail`. The exit code is 1 when anything turns up. With `--format github` the findings are printed as workflow commands, which GitHub shows as warnings on the pull request.
 
 ## In Claude Code
 
@@ -63,18 +64,20 @@ GitHub Action:
 - uses: actions/checkout@v4
   with:
     fetch-depth: 0          # only needed for git: true
-- uses: alidoganerr/tells@v0.1.1
+- uses: alidoganerr/tells@v0.2.0
   with:
     paths: README.md docs
     ignore: em-dash
     git: true
 ```
 
+The action uses that format. Findings on lines the pull request changed show up in the diff, the rest in the run summary.
+
 pre-commit:
 
 ```yaml
 - repo: https://github.com/alidoganerr/tells
-  rev: v0.1.1
+  rev: v0.2.0
   hooks:
     - id: tells
 ```

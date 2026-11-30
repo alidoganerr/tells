@@ -23,7 +23,7 @@ runs:
         TELLS_IGNORE: ${{ inputs.ignore }}
         TELLS_GIT: ${{ inputs.git }}
       run: |
-        args=()
+        args=(--format github)
         [ -n "$TELLS_IGNORE" ] && args+=(--ignore "$TELLS_IGNORE")
         [ "$TELLS_GIT" = "true" ] && args+=(--git)
         # word splitting on purpose: paths come as one space separated string

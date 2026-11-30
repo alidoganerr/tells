@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tells"
-version = "0.1.1"
+version = "0.2.0"
 description = "Points out the habits that make text and code read as machine-written. English and Turkish."
 readme = "README.md"
 license = {text = "MIT"}

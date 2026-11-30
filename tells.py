@@ -86,6 +86,8 @@ ALL_RULES = {
     "docstring-everywhere": "nearly every function has a docstring",
     "not-only": "\"not only X but Y\" / \"sadece X değil, aynı zamanda Y\"",
     "tr-mektedir": "-mektedir/-maktadır twice in one paragraph; -iyor or -ır usually reads more natural",
+    "parse-error": "Python file that doesn't parse, so its comments weren't checked",
+    "unreadable": "file that couldn't be read",
 }
 
 
@@ -304,12 +306,33 @@ def check_path(path):
     return check_text_file(path, text)
 
 
+def _escape(text, prop=False):
+    text = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    return text.replace(":", "%3A").replace(",", "%2C") if prop else text
+
+
+def github_line(f):
+    """Workflow command, so the finding shows up on the line in a pull request."""
+    props = "title=" + _escape("tells " + f.rule, True)
+    if not f.path.startswith("commit "):
+        path = os.path.normpath(f.path)
+        workspace = os.environ.get("GITHUB_WORKSPACE")
+        if workspace and os.path.isabs(path) and path.startswith(os.path.normpath(workspace) + os.sep):
+            path = os.path.relpath(path, workspace)
+        path = path.replace(os.sep, "/")
+        props = "file=%s,line=%d,col=%d,%s" % (_escape(path, True), f.line, f.col, props)
+        return "::warning %s::%s" % (props, _escape(f.text))
+    return "::warning %s::%s" % (props, _escape("%s: %s" % (f.path, f.text)))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="tells", description="Find the habits of machine-written text and code.")
     ap.add_argument("paths", nargs="*", help="files or folders (.md .txt .rst .py)")
     ap.add_argument("--git", action="store_true", help="also check commit messages of the current repo")
     ap.add_argument("--ignore", default="", help="comma separated rule names to skip")
-    ap.add_argument("--json", action="store_true", help="print findings as JSON")
+    ap.add_argument("--format", choices=("text", "json", "github"), default="text",
+                    help="github prints workflow commands, so findings show up as annotations")
+    ap.add_argument("--json", action="store_true", help="same as --format json")
     ap.add_argument("--rules", action="store_true", help="list the rules and exit")
     args = ap.parse_args(argv)
 
@@ -334,11 +357,13 @@ def main(argv=None):
     findings.sort(key=lambda f: (f.path, f.line, f.col))
 
     if args.json:
+        args.format = "json"
+    if args.format == "json":
         json.dump([f.as_dict() for f in findings], sys.stdout, ensure_ascii=False, indent=1)
         print()
     else:
         for f in findings:
-            print(f)
+            print(github_line(f) if args.format == "github" else f)
         if findings:
             print("%d finding(s)" % len(findings), file=sys.stderr)
     return 1 if findings else 0
