@@ -69,6 +69,11 @@ BANNER = re.compile(r"^\s*#\s*([-=#*~_]{3,}|.*\s[-=]{3,}\s*$)")
 BOLD_LEAD = re.compile(r"^\s*[-*+]\s+\*\*[^*]+\*\*")
 EMOJI_HEADING = re.compile(r"^\s*#{1,6}\s.*[\U0001F300-\U0001FAFF☀-➿]")
 WORD = re.compile(r"[a-zçğıöşü]+", re.I)
+# Linking words a paragraph opens with. A few are normal; most paragraphs opening this way is the pattern.
+OPENERS = re.compile(r"^\s*(moreover|furthermore|additionally|in addition|on the other hand|"
+                     r"ayrıca|bunun yanı sıra|buna ek olarak|ek olarak|öte yandan|bununla birlikte|"
+                     r"bu bağlamda|bu doğrultuda|bu çerçevede)(?![\wçğıöşü])", re.I)
+NOT_PARAGRAPH = re.compile(r"^\s*(#|[-*+]\s|\d+[.)]\s|\||>|<!--)")
 # one "-maktadır" verb is fine; two in the same paragraph start to sound like a report
 MEKTEDIR = re.compile(r"[a-zçğıöşü]+m[ae]kt[ae]d[ıi]r(?:lar|ler)?(?![a-zçğıöşü])", re.I)
 
@@ -86,6 +91,7 @@ ALL_RULES = {
     "docstring-everywhere": "nearly every function has a docstring",
     "not-only": "\"not only X but Y\" / \"sadece X değil, aynı zamanda Y\"",
     "tr-mektedir": "-mektedir/-maktadır twice in one paragraph; -iyor or -ır usually reads more natural",
+    "opener-run": "a third or more of the paragraphs open with a linking word (Moreover, Ayrıca...)",
     "parse-error": "Python file that doesn't parse, so its comments weren't checked",
     "unreadable": "file that couldn't be read",
 }
@@ -124,12 +130,23 @@ def check_prose(path, lines, first_line=1):
     out = []
     bold_items = []
     para_mk = []  # -maktadır verbs seen in the current paragraph
+    paragraphs = 0
+    openers = []  # (line, word) for paragraphs that open with a linking word
     prev_n = None
+    starts = True
     for i, item in enumerate(lines):
         n, line = item if isinstance(item, tuple) else (first_line + i, item)
         if not line.strip() or (prev_n is not None and n != prev_n + 1):
             para_mk = []
+            starts = True
         prev_n = n
+        if line.strip() and starts:
+            starts = False
+            if not NOT_PARAGRAPH.match(line) and "tells: ignore" not in line:
+                paragraphs += 1
+                m = OPENERS.match(_tr_lower(line))
+                if m:
+                    openers.append((n, line[m.start(1):m.end(1)]))
         if "tells: ignore" in line:
             continue
         low = _tr_lower(line)
@@ -161,6 +178,13 @@ def check_prose(path, lines, first_line=1):
     if len(bold_items) >= 3:
         out.append(Finding(path, bold_items[0], 1, "bold-lead-list",
                            "%d list items start with a bold label" % len(bold_items)))
+    if len(openers) >= 3 and len(openers) * 3 >= paragraphs:
+        words = []
+        for _, w in openers:
+            if w not in words:
+                words.append(w)
+        out.append(Finding(path, openers[0][0], 1, "opener-run", "%d of %d paragraphs open with %s"
+                           % (len(openers), paragraphs, ", ".join(words))))
     return out
 
 

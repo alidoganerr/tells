@@ -68,6 +68,28 @@ class ProseTests(unittest.TestCase):
         self.assertEqual(tells.check_text_file("a.md", two), [])
         self.assertEqual(rules(tells.check_text_file("a.md", three)), ["bold-lead-list"])
 
+    def test_linking_word_openers(self):
+        paras = ["Moreover, it is fast.", "The parser is new.", "Furthermore, it is small.",
+                 "In addition, it is free.", "It ships today."]
+        out = tells.check_text_file("a.md", "\n\n".join(paras) + "\n")
+        self.assertEqual([(f.rule, f.line) for f in out], [("opener-run", 1)])
+        self.assertIn("3 of 5", out[0].text)
+        tr = "Ayrıca hızlı.\n\nBunun yanı sıra ucuz.\n\nÖte yandan küçük.\n"
+        self.assertEqual(rules(tells.check_text_file("a.md", tr)), ["opener-run"])
+
+    def test_openers_need_a_third(self):
+        # two is fine, and three among many paragraphs is fine too
+        two = "Moreover, a.\n\nFurthermore, b.\n\nc.\n"
+        self.assertEqual(tells.check_text_file("a.md", two), [])
+        many = "\n\n".join(["Moreover, a.", "Furthermore, b.", "Additionally, c."] + ["Plain."] * 7)
+        self.assertEqual(tells.check_text_file("a.md", many + "\n"), [])
+
+    def test_openers_at_paragraph_start(self):
+        # mid-paragraph lines, headings and list items don't count
+        text = ("First line\nmoreover a wrapped line.\n\n# Moreover\n\n- Furthermore, an item\n\n"
+                "Ayrıca bir.\n\nAyrıca iki.\n")
+        self.assertEqual(tells.check_text_file("a.md", text), [])
+
     def test_emoji_heading(self):
         self.assertEqual(rules(tells.check_text_file("a.md", "## \U0001F680 Quick start\n")), ["emoji-heading"])
 

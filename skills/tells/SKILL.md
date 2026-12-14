@@ -24,6 +24,7 @@ After you've written or changed text that will be published. Skip it for chat re
    - don't add facts, numbers, names or experiences that weren't there
    - replace an em dash with a comma, colon, full stop or brackets
    - in Turkish, turn "-mektedir / -maktadır" chains into "-iyor / -ır"
+   - when many paragraphs open with "Moreover", "Ayrıca" and the like, drop most of them; the sentence usually still works
 4. Run it again. Stop when it's clean or when the remaining hits are deliberate; mark those with `tells: ignore` on the same line.
 
 A hit is a reason to reread a line, not proof that something is wrong. If a word on the list is the right word (a "robust" estimator in statistics, say), keep it. <!-- tells: ignore -->

@@ -86,6 +86,8 @@ pre-commit:
 
 `.md`, `.markdown`, `.txt` and `.rst` files are read as prose. Fenced code blocks are skipped.
 
+Most rules look at one line. Two look at the whole file: three or more list items that start with a bold label, and a file where at least a third of the paragraphs open with a linking word such as "Moreover", "Furthermore", "Ayrıca" or "Bunun yanı sıra" (three at least). Headings, lists, tables and quotes don't count as paragraphs. In `.py` files this one only looks inside a single docstring.
+
 In `.py` files the prose rules run on comments and docstrings, and a few code habits are checked on top: docstrings that only repeat the name, banner comments, comments that say what the next line already says, very long test names, and files where nearly every function has a docstring. String literals are left alone.
 
 With `--git` it also reads the commit messages on the current branch and flags assistant credit lines.
